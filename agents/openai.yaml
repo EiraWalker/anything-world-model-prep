@@ -1,0 +1,4 @@
+interface:
+  display_name: "Anything World 模型提交前修复"
+  short_description: "检查并修复 Anything World 自动绑定前的模型、UV 与内嵌贴图"
+  default_prompt: "使用 $anything-world-model-prep 检查并修复这个模型，保留原文件，导出带贴图的模型并独立回读验证。"
