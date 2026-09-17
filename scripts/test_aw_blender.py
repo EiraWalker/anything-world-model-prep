@@ -12,6 +12,7 @@ import bmesh
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 import aw_blender as aw
+import export_textured_fbx as textured_fbx
 
 
 class PreparationTests(unittest.TestCase):
@@ -152,6 +153,64 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             aw.main(['verify','--input',str(output/'cube.glb'),'--report',str(bad),'--texture-sha256','0'*64])
         self.assertIn('Expected embedded texture SHA-256 missing', json.loads(bad.read_text(encoding='utf-8'))['failures'])
+
+    def textured_cube(self):
+        obj = self.cube()
+        material = bpy.data.materials.new('LinkedColor')
+        material.use_nodes = True
+        image = bpy.data.images.new('Pattern', width=8, height=8, alpha=False)
+        image.pixels[:] = [channel for y in range(8) for x in range(8)
+                          for channel in (x/7, y/7, .25, 1)]
+        texture = material.node_tree.nodes.new('ShaderNodeTexImage')
+        texture.image = image
+        material.node_tree.links.new(texture.outputs['Color'], material.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
+        obj.data.materials.append(material)
+        return obj, image
+
+    def test_single_fbx_content_and_independent_importers(self):
+        obj, image = self.textured_cube()
+        obj.location = (.3, -.4, .2)
+        obj.rotation_euler = (.2, .3, 0)
+        obj.scale = (.7, 1.1, .9)
+        source = self.folder/'textured.blend'
+        bpy.ops.wm.save_as_mainfile(filepath=str(source))
+        digest = aw.file_info(source)['sha256']
+        output, report = self.folder/'single.fbx', self.folder/'single.json'
+        textured_fbx.main(['--input', str(source), '--output', str(output), '--report', str(report)])
+        result = json.loads(report.read_text(encoding='utf-8'))
+        expected = {im['sha256'] for im in result['textures']}
+        self.assertTrue(expected)
+        self.assertTrue(expected.issubset({im['sha256'] for im in result['embedded_fbx']['images']}))
+        for check in result['importers'].values():
+            self.assertEqual(check['status'], 'LOCAL_CHECKS_PASS')
+            self.assertLess(check['max_world_position_error'], 1e-5)
+        self.assertEqual(aw.file_info(source)['sha256'], digest)
+        before = output.read_bytes()
+        with self.assertRaises(FileExistsError):
+            textured_fbx.main(['--input', str(source), '--output', str(output), '--report', str(self.folder/'repeat.json')])
+        self.assertEqual(output.read_bytes(), before)
+
+    def test_textured_export_rejects_missing_texture_without_publishing(self):
+        self.cube()
+        source = self.folder/'untextured.blend'
+        bpy.ops.wm.save_as_mainfile(filepath=str(source))
+        output = self.folder/'should_not_exist.fbx'
+        with self.assertRaises(ValueError):
+            textured_fbx.main(['--input', str(source), '--output', str(output), '--report', str(self.folder/'failed.json')])
+        self.assertFalse(output.exists())
+
+    def test_external_texture_does_not_count_as_embedded(self):
+        obj, image = self.textured_cube()
+        texture_records = textured_fbx.prepare_images(obj, self.folder)
+        output = self.folder/'external.fbx'
+        bpy.ops.export_scene.fbx(filepath=str(output), use_selection=True, object_types={'MESH'},
+                                 bake_anim=False, path_mode='ABSOLUTE', embed_textures=False)
+        reference = self.folder/'reference.json'
+        aw.write_json(reference, {'textures': texture_records})
+        # The external image is still reachable; it must not let this check pass.
+        with self.assertRaisesRegex(ValueError, 'FBX Content'):
+            textured_fbx.main(['--validate', '--input', str(output), '--reference', str(reference),
+                               '--report', str(self.folder/'external_check.json')])
 
 
 if __name__ == '__main__':

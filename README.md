@@ -61,6 +61,8 @@ $tool = '.\scripts\aw_blender.py'
 
 请使用 `--python-exit-code 1`。发生 Python 错误时，该选项会让 Blender 返回失败代码。
 
+只需要一个 FBX 时，使用 [单文件内嵌贴图导出](references/textured-fbx.md)：检查 FBX 图片 Content 与 SHA-256，并在独立 Blender 进程中使用 legacy/native 导入器回读。
+
 清理、导出、验证、预览和 UV 命令见 [references/workflow.md](references/workflow.md)。
 
 ### 安全限制
@@ -73,7 +75,7 @@ $tool = '.\scripts\aw_blender.py'
 
 ### 验证范围
 
-Blender 合成测试套件包含九项测试，覆盖几何错误、UV 错误、覆盖保护、导出和隔离回读。
+Blender 合成测试套件包含十二项测试，覆盖几何错误、UV 错误、覆盖保护、导出和隔离回读。
 
 仓库还记录了一个真实的蟑螂修复案例，但不包含该模型及其贴图。
 
@@ -158,7 +160,7 @@ The skill does not upload a model. It does not call the Anything World API or us
 
 ### Validation
 
-The synthetic Blender test suite contains nine tests. It covers geometry faults, UV faults, overwrite protection, export, and isolated imports.
+The synthetic Blender test suite contains twelve tests. It covers geometry faults, UV faults, overwrite protection, export, and isolated imports.
 
 The repository also documents one real cockroach repair case. The model and its textures are not part of this repository.
 

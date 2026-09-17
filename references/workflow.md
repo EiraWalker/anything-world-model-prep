@@ -52,6 +52,8 @@ audit 记录问题，不因模型不合格失败；verify 写报告后对失败�
 
 ## 导出、回读和预览
 
+只交付一个内嵌贴图 FBX 时，优先使用 [单文件 FBX 方法](textured-fbx.md) 的 `export_textured_fbx.py`。它额外检查 FBX 图片 Content，并在支持的 Blender 版本上用 legacy/native 两个独立进程回读；下列 `export` 仍用于同时需要 BLEND、FBX、GLB 的情况。
+
 ```powershell
 & $blenderExe --background --factory-startup --python-exit-code 1 --python $tool -- export --input 'D:\assets\creature_clean.blend' --output-dir 'D:\assets\aw_delivery_001' --stem creature
 & $blenderExe --background --factory-startup --python-exit-code 1 --python $tool -- verify --input 'D:\assets\aw_delivery_001\creature.glb' --report 'D:\assets\checks\glb.json' --require-texture --expected-components 1

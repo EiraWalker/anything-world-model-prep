@@ -23,7 +23,7 @@ description: 使用 Blender 检查、修复并导出用于 Anything World / Anim
    - 有机角色需要融合叠层时，保留投射源后重建、减面、展开和重烘焙；逐阶段复查细肢是否保留。
    - 车辆的轮子等活动部件需独立，不能套用“融合全部/仅保留最大部件”。原有骨架、动画和形态键不能默默丢弃。
    - 本技能附带 [蟑螂案例与复现](references/cockroach-case.md) 及 `scripts/cockroach_recipe.py`。它是经过验证的特定资产配方，不是任意模型的一键修复器。
-4. **导出**：使用 `export` 生成新 `.blend`、内嵌 FBX 和 GLB。输出目录必须不存在；原文件不变。拓扑变化后必须重新建立 UV/贴图，不沿用失效的原 UV。
+4. **导出**：使用 `export` 生成新 `.blend`、内嵌 FBX 和 GLB。只需要一个包含贴图的 FBX 时，按 [单文件贴图 FBX 方法](references/textured-fbx.md) 使用 `scripts/export_textured_fbx.py`，检查 FBX 图片字节并在独立进程回读后才交付。输出路径必须不存在；原文件不变。拓扑变化后必须重新建立 UV/贴图，不沿用失效的原 UV。
 5. **验证交付物**：`verify` 只复制一个交付文件到新临时目录再导入；检查内嵌图像、真实文件大小与导出后顶点数，并与预期贴图哈希对照。修完再审计，不以“操作无异常”代替成功。
 6. **视觉收尾**：查看回读结果的四视图；检查头朝 -Y/+Z 朝上、中立姿势、应有肢体数量/间隔、足端最低、外观和烘焙接缝。脚本无法识别“哪一端是头”，也不能保证云端语义分割。
 
@@ -32,6 +32,7 @@ description: 使用 Blender 检查、修复并导出用于 Anything World / Anim
 脚本仅在 `--background` Blender 中工作，命令和参数见 [workflow.md](references/workflow.md)。所有长度阈值都是 Blender 世界单位，应根据模型尺寸选择，不沿用蟑螂的绝对数值。
 
 - `scripts/aw_blender.py`：`audit` / `clean` / `export` / `verify` / `preview`；仅依赖 Blender 自带 Python、bmesh、NumPy。
+- `scripts/export_textured_fbx.py`：单静态网格的内嵌贴图 FBX，包含图片字节/哈希检查、独立进程 legacy/native 导入器验证、几何位置对比；适用边界见 [方法说明](references/textured-fbx.md)。
 - `scripts/atlas_roach.py`：本地 xatlas UV 生成；使用 `uv run --python 3.12 --with xatlas==0.0.11 --with numpy`，只下载依赖，不上传模型。
 - `scripts/cockroach_recipe.py`：参数化路径的本次蟑螂分阶段修复、对称、足端校准、UV 和重烘焙；须阅读案例适用边界并提供显式配置。
 - `scripts/test_aw_blender.py`：后台 Blender 合成网格回归测试。

@@ -2,6 +2,15 @@
 
 日期：2026-09-17。Blender 5.2.0 LTS；Windows；xatlas 0.0.11。
 
+## 单文件贴图 FBX 更新
+
+- 增加 `export_textured_fbx.py`，提取 RoachBoss 生产导出的 Copy/Embed、FBX Content 字节检查、独立进程双导入器验证；静态预处理工具仍拒绝绑定和动画输入。
+- 更新后合成测试 12/12 通过，包括非均匀对象变换的双导入器回读、源哈希不变、拒绝覆盖、无贴图不交付，以及可访问外部贴图无法冒充内嵌图片。
+- 新 Kafka 真实模型：10,986 顶点、21,976 三角面、4096² PNG；legacy/native 独立回读均通过拓扑、世界坐标和图片哈希检查。FBX 图片字节与本次 PNG 完全一致。
+- 旧案例的零面积 UV 限制仍然保留；单文件导出默认不声称 UV 无重叠，严格图集检查另用 `aw_blender.py verify --uv-resolution ... --require-unique-uv`。
+
+## 初始封装记录
+
 - Skill Creator `quick_validate.py`：通过。
 - `test_aw_blender.py`：9/9 通过。覆盖真实洞、仅诊断焊接、相交/对称、UV 重叠、零面积 UV、实际导出预算与外部依赖、源文件/覆盖保护、绑定保护、内嵌纹理导出及三格式隔离回读；错误贴图哈希能导致失败。
 - 原案例真实 `.blend`/FBX/GLB：基本拓扑、对称、六足候选、点数/大小与纹理哈希检查通过。
